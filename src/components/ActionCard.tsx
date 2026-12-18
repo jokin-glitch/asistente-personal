@@ -14,6 +14,7 @@ export const ICONOS: Record<string, IconName> = {
   recordatorio: 'notifications-none',
   alarma: 'alarm',
   evento: 'event',
+  entreno: 'directions-run',
   nota: 'sticky-note-2',
   otro: 'push-pin',
 };
@@ -28,6 +29,7 @@ const NOMBRES: Record<string, string> = {
   recordatorio: 'Recordatorio',
   alarma: 'Alarma',
   evento: 'Evento',
+  entreno: 'Entreno',
   nota: 'Nota',
   otro: 'Para más adelante',
 };
@@ -55,6 +57,7 @@ export function ActionCard({
             {NOMBRES[accion.tipo] ?? accion.tipo}
             {accion.fecha ? ` · ${formatHuman(accion.fecha)}` : ''}
             {accion.prioridad === 'alta' ? ' · urgente' : ''}
+            {accion.tipo === 'evento' && accion.ambito ? ` · ${accion.ambito}` : ''}
           </Text>
           <Text style={[styles.title, { color: c.text }]}>{accion.titulo}</Text>
           {accion.resumen ? <Body muted>{accion.resumen}</Body> : null}

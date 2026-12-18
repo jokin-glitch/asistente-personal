@@ -23,6 +23,7 @@ import {
 import type { Accion } from '@/core/types';
 import { useData } from '@/core/useData';
 import { eventosEntre, type EventoHoy } from '@/modules/calendario';
+import { entrenosEntre } from '@/modules/entrenos';
 import { listarEntre } from '@/modules/recordatorios';
 import { listarParaHoy, marcarHecha } from '@/modules/tareas';
 
@@ -47,6 +48,7 @@ export default function Inicio() {
   const manana = toLocalIso(addDays(startOfDay(new Date()), 1));
   const [tareasHoy] = useData(() => listarParaHoy(hoy));
   const [avisosHoy] = useData(() => listarEntre(toLocalIso(new Date()), manana));
+  const [entrenosHoy] = useData(() => entrenosEntre(hoy, manana));
   const [historial] = useData(() => historialReciente(5));
   const [bandeja] = useData(listarBandeja);
 
@@ -179,13 +181,21 @@ export default function Inicio() {
           ) : null}
 
           <SectionTitle>Hoy</SectionTitle>
-          {!eventos.length && !avisosHoy.length && !tareasHoy.length ? <Body muted>Nada pendiente para hoy.</Body> : null}
+          {!eventos.length && !avisosHoy.length && !tareasHoy.length && !entrenosHoy.length ? <Body muted>Nada pendiente para hoy.</Body> : null}
           {eventos.map((e) => (
             <Linea
               key={e.id}
               icono="event"
               texto={e.title}
               detalle={e.allDay ? 'todo el día' : `${e.start.getHours()}:${String(e.start.getMinutes()).padStart(2, '0')}`}
+            />
+          ))}
+          {entrenosHoy.map((w) => (
+            <Linea
+              key={`w${w.id}`}
+              icono={w.kind === 'fuerza' ? 'fitness-center' : 'directions-run'}
+              texto={w.done ? `${w.title} (hecho)` : w.title}
+              detalle={formatHuman(w.start)}
             />
           ))}
           {avisosHoy.map((r) => (

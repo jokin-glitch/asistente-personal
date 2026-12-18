@@ -48,6 +48,23 @@ const MIGRATIONS: string[] = [
     created_at TEXT NOT NULL
   );
   `,
+  // v2: entrenos y ajustes locales
+  `
+  CREATE TABLE IF NOT EXISTS workouts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'carrera',
+    start TEXT NOT NULL,
+    end TEXT NOT NULL,
+    notes TEXT,
+    done INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS kv (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
+  `,
 ];
 
 export function migrate() {
@@ -77,3 +94,19 @@ export function notifyDataChanged() {
 }
 
 export const nowIso = () => new Date().toISOString();
+
+// Ajustes no secretos guardados en la base de datos local.
+export function kvGet<T>(key: string, fallback: T): T {
+  const row = db.getFirstSync<{ value: string }>('SELECT value FROM kv WHERE key = ?', key);
+  if (!row) return fallback;
+  try {
+    return JSON.parse(row.value) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+export function kvSet(key: string, value: unknown) {
+  db.runSync('INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', key, JSON.stringify(value));
+  notifyDataChanged();
+}

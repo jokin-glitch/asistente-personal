@@ -1,17 +1,32 @@
 import * as Calendar from 'expo-calendar';
 
 import { formatHuman, hasTime, parseLocalIso } from '@/core/dates';
+import { kvGet, kvSet } from '@/core/db';
 import { getCalendarId, setCalendarId } from '@/core/settings';
-import type { Modulo } from '@/core/types';
+import type { Ambito, Modulo } from '@/core/types';
 
 // Usamos el calendario del teléfono, que ya sincroniza con tu cuenta de Google Calendar.
 
 export interface EventoHoy {
   id: string;
+  calendarId: string;
+  ambito: Ambito;
   title: string;
   start: Date;
   end: Date;
   allDay: boolean;
+}
+
+// Cada calendario del teléfono se marca como trabajo o personal en Ajustes.
+const KEY_ROLES = 'calendar_roles';
+export function rolesCalendarios(): Record<string, Ambito> {
+  return kvGet<Record<string, Ambito>>(KEY_ROLES, {});
+}
+export function setRolCalendario(id: string, rol: Ambito) {
+  kvSet(KEY_ROLES, { ...rolesCalendarios(), [id]: rol });
+}
+export function ambitoDe(calendarId: string): Ambito {
+  return rolesCalendarios()[calendarId] ?? 'personal';
 }
 
 async function asegurarPermiso() {
@@ -28,9 +43,14 @@ export async function calendariosEditables() {
 }
 
 /** Calendario elegido en Ajustes, o el principal de la cuenta Google si no hay ninguno. */
-async function calendarioDestino() {
+async function calendarioDestino(ambito: Ambito | null) {
   const cals = await calendariosEditables();
   if (!cals.length) throw new Error('No hay ningún calendario editable en el teléfono.');
+  if (ambito === 'trabajo') {
+    const roles = rolesCalendarios();
+    const trabajo = cals.find((c) => roles[c.id] === 'trabajo');
+    if (trabajo) return trabajo;
+  }
   const guardado = await getCalendarId();
   const elegido =
     cals.find((c) => c.id === guardado) ??
@@ -52,6 +72,8 @@ export async function eventosEntre(desde: Date, hasta: Date): Promise<EventoHoy[
   return evs
     .map((e) => ({
       id: e.id,
+      calendarId: e.calendarId,
+      ambito: ambitoDe(e.calendarId),
       title: e.title,
       start: new Date(e.startDate as string | Date),
       end: new Date(e.endDate as string | Date),
@@ -76,7 +98,7 @@ export const moduloCalendario: Modulo = {
       if (diaCompleto) fin.setDate(fin.getDate() + 1);
       else fin.setHours(fin.getHours() + 1);
     }
-    const cal = await calendarioDestino();
+    const cal = await calendarioDestino(a.ambito);
     const ev = await cal.createEvent({
       title: a.titulo,
       notes: a.detalle ?? undefined,

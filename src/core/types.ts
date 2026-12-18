@@ -1,6 +1,7 @@
 // Tipos compartidos entre el núcleo y los módulos.
 
-export type TipoAccion = 'tarea' | 'recado' | 'recordatorio' | 'alarma' | 'evento' | 'nota' | 'otro';
+export type TipoAccion = 'tarea' | 'recado' | 'recordatorio' | 'alarma' | 'evento' | 'entreno' | 'nota' | 'otro';
+export type Ambito = 'trabajo' | 'personal';
 export type Prioridad = 'alta' | 'media' | 'baja';
 
 /** Una acción propuesta por la IA, pendiente de confirmar. */
@@ -13,6 +14,8 @@ export interface Accion {
   /** Fin del evento, mismo formato. */
   fecha_fin: string | null;
   prioridad: Prioridad | null;
+  /** Para eventos: calendario de trabajo o personal. */
+  ambito: Ambito | null;
   /** Frase corta en español que se muestra en la tarjeta. */
   resumen: string;
 }

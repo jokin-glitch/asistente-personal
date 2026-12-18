@@ -30,6 +30,10 @@ export default function Layout() {
           <NativeTabs.Trigger.Label>Inicio</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon md="mic" />
         </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="agenda">
+          <NativeTabs.Trigger.Label>Agenda</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon md="calendar_month" />
+        </NativeTabs.Trigger>
         <NativeTabs.Trigger name="tareas">
           <NativeTabs.Trigger.Label>Tareas</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon md="checklist" />

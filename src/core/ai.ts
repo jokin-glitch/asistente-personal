@@ -17,7 +17,7 @@ const SCHEMA = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['tipo', 'titulo', 'detalle', 'fecha', 'fecha_fin', 'prioridad', 'resumen'],
+        required: ['tipo', 'titulo', 'detalle', 'fecha', 'fecha_fin', 'prioridad', 'ambito', 'resumen'],
         properties: {
           tipo: { type: 'string', enum: TIPOS },
           titulo: { type: 'string', description: 'Título corto, sin la fecha.' },
@@ -25,6 +25,7 @@ const SCHEMA = {
           fecha: nullable({ type: 'string', description: 'Local, YYYY-MM-DDTHH:mm o YYYY-MM-DD' }),
           fecha_fin: nullable({ type: 'string', description: 'Fin del evento, mismo formato' }),
           prioridad: nullable({ type: 'string', enum: ['alta', 'media', 'baja'] }),
+          ambito: nullable({ type: 'string', enum: ['trabajo', 'personal'], description: 'Solo para eventos' }),
           resumen: { type: 'string', description: 'Frase corta para la tarjeta de confirmación' },
         },
       },
@@ -39,13 +40,14 @@ function systemPrompt(): string {
 
 Tipos de acción disponibles:
 ${reglas}
-- otro: cualquier cosa que aún no se pueda ejecutar (recetas, entrenamientos, mensajes a personas, hogar). Guárdalo igualmente con un título claro para no perderlo.
+- otro: cualquier cosa que aún no se pueda ejecutar (recetas, mensajes a personas, hogar). Guárdalo igualmente con un título claro para no perderlo.
 
 Reglas:
 - Una frase puede contener varias acciones; devuélvelas todas.
 - Resuelve fechas relativas ("mañana", "el jueves", "en dos horas") a partir de la fecha actual que te paso. Usa la hora local, sin zona horaria.
 - Si dicen una parte del día sin hora: mañana = 09:00, mediodía = 13:00, tarde = 17:00, noche = 21:00.
 - Si falta algo imprescindible (por ejemplo la hora de una alarma), haz una suposición razonable y menciónala en el resumen.
+- En eventos, "ambito" = trabajo si es claramente laboral (reuniones, clientes, oficina, proyectos), personal en otro caso.
 - Los títulos, cortos y en infinitivo o sustantivo ("Comprar leche", "Dentista").
 - "respuesta" es una frase breve para el usuario; vacía si no hace falta decir nada.`;
 }

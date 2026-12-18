@@ -7,7 +7,8 @@ import { Body, Button, Card, SectionTitle, Title } from '@/components/ui';
 import { useColors } from '@/constants/theme';
 import { interpretar } from '@/core/ai';
 import { getApiKey, getCalendarId, getModel, MODEL_OPTIONS, setApiKey, setCalendarId, setModel } from '@/core/settings';
-import { calendariosEditables } from '@/modules/calendario';
+import type { Ambito } from '@/core/types';
+import { calendariosEditables, rolesCalendarios, setRolCalendario } from '@/modules/calendario';
 
 export default function Ajustes() {
   const c = useColors();
@@ -16,6 +17,7 @@ export default function Ajustes() {
   const [modelo, setModeloState] = useState('');
   const [calendarios, setCalendarios] = useState<{ id: string; title: string; cuenta?: string }[]>([]);
   const [calId, setCalId] = useState<string | null>(null);
+  const [roles, setRoles] = useState<Record<string, Ambito>>(rolesCalendarios);
   const [estado, setEstado] = useState('');
 
   useEffect(() => {
@@ -98,20 +100,47 @@ export default function Ajustes() {
           />
         ))}
 
-        <SectionTitle>Calendario para los eventos</SectionTitle>
+        <SectionTitle>Calendarios: trabajo o personal</SectionTitle>
+        <Body muted>Marca cada calendario como trabajo o personal para la Agenda. El círculo indica dónde se crean los eventos personales.</Body>
         {!calendarios.length ? (
-          <Button label="Elegir calendario" kind="secondary" onPress={cargarCalendarios} />
+          <Button label="Ver mis calendarios" kind="secondary" onPress={cargarCalendarios} style={{ marginTop: 10 }} />
         ) : (
           calendarios.map((k) => (
-            <Opcion
-              key={k.id}
-              label={`${k.title}${k.cuenta && k.cuenta !== k.title ? ` (${k.cuenta})` : ''}`}
-              activo={calId === k.id}
-              onPress={async () => {
-                await setCalendarId(k.id);
-                setCalId(k.id);
-              }}
-            />
+            <View key={k.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <View style={{ flex: 1 }}>
+                <Opcion
+                  label={`${k.title}${k.cuenta && k.cuenta !== k.title ? ` (${k.cuenta})` : ''}`}
+                  activo={calId === k.id}
+                  onPress={async () => {
+                    await setCalendarId(k.id);
+                    setCalId(k.id);
+                  }}
+                />
+              </View>
+              {(['trabajo', 'personal'] as const).map((r) => {
+                const activo = (roles[k.id] ?? 'personal') === r;
+                return (
+                  <Pressable
+                    key={r}
+                    onPress={() => {
+                      setRolCalendario(k.id, r);
+                      setRoles(rolesCalendarios());
+                    }}
+                    style={{
+                      borderWidth: 1,
+                      borderRadius: 16,
+                      paddingHorizontal: 10,
+                      paddingVertical: 6,
+                      borderColor: activo ? (r === 'trabajo' ? c.primary : '#0B7A5F') : c.border,
+                      backgroundColor: activo ? (r === 'trabajo' ? c.primary : '#0B7A5F') : 'transparent',
+                    }}>
+                    <Text style={{ fontSize: 13, fontWeight: '600', color: activo ? '#FFFFFF' : c.text }}>
+                      {r === 'trabajo' ? 'Trabajo' : 'Personal'}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           ))
         )}
 
@@ -127,7 +156,7 @@ export default function Ajustes() {
     return (
       <Pressable onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 }}>
         <Text style={{ fontSize: 18, color: activo ? c.primary : c.textSecondary }}>{activo ? '◉' : '○'}</Text>
-        <Text style={{ color: c.text, fontSize: 16 }}>{label}</Text>
+        <Text style={{ color: c.text, fontSize: 16, flexShrink: 1 }}>{label}</Text>
       </Pressable>
     );
   }

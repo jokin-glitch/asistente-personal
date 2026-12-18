@@ -2,7 +2,7 @@
 
 App personal para no tener que acordarse de nada: hablas, Claude entiende qué quieres y la app lo guarda o lo programa tras un toque de confirmación.
 
-**Estado: Fase 1 (MVP).** Voz → transcripción en el móvil → Claude → tarjeta de confirmación → tareas, recados, recordatorios, alarmas, eventos de Google Calendar y notas. Widget de escritorio con el botón de voz.
+**Estado: Fase 1 (MVP) + Agenda.** Voz → transcripción en el móvil → Claude → tarjeta de confirmación → tareas, recados, recordatorios, alarmas, eventos de Google Calendar, entrenos y notas. Agenda semanal y diaria dividida en trabajo y personal. Widget de escritorio con el botón de voz.
 
 ## Qué puedes decirle
 
@@ -11,6 +11,8 @@ App personal para no tener que acordarse de nada: hablas, Claude entiende qué q
 - "Tengo dentista el jueves a las 17:30" → evento en Google Calendar con aviso 30 min antes.
 - "Tengo que comprar pilas y recoger el paquete de Correos" → dos recados.
 - "Urgente: enviar el presupuesto antes del viernes" → tarea de prioridad alta con fecha.
+- "El martes a las 7 series de 6×1000" → entreno de carrera en la Agenda.
+- "Reunión con el cliente el lunes a las 10" → evento en tu calendario de trabajo.
 - "Apunta que el código del garaje es 4321" → nota en la memoria.
 
 Todo pasa por una tarjeta de confirmación y queda en "Últimas acciones" con botón de Deshacer.
@@ -45,7 +47,13 @@ Para actualizar, repite el último comando e instala el APK nuevo encima (los da
 
 La clave se guarda en el almacén seguro de Android (Keystore). No está en el código ni en este repositorio.
 
-En Ajustes también puedes elegir el modelo (Opus 5.5 por defecto; Sonnet o Haiku si quieres gastar menos) y el calendario donde se crean los eventos.
+En Ajustes también puedes elegir el modelo (Opus 5.5 por defecto; Sonnet o Haiku si quieres gastar menos).
+
+## Agenda: trabajo y personal
+
+En **Ajustes → Calendarios**, pulsa "Ver mis calendarios" y marca cada uno como **Trabajo** o **Personal** (por defecto, personal). El círculo elige dónde se crean los eventos personales; los de trabajo van al primer calendario marcado como trabajo. Los entrenos y recordatorios siempre cuentan como personales.
+
+La pestaña **Agenda** tiene vista de semana y de día, y un filtro Todo / Trabajo / Personal. En "Todo", cada día se divide en dos columnas.
 
 ## Permisos que pedirá
 
@@ -72,7 +80,7 @@ Estructura:
 
 ```
 src/
-  app/          pantallas (Inicio, Tareas, Avisos, Ajustes)
+  app/          pantallas (Inicio, Agenda, Tareas, Avisos, Ajustes)
   core/         IA (ai.ts), ejecutor y deshacer, base de datos, fechas, ajustes seguros
   modules/      un archivo por integración; se registran en registry.ts
   widget/       widget de escritorio
@@ -83,6 +91,7 @@ Para añadir una integración nueva (recetas, entrenos, mensajes, hogar): crea `
 ## Fases
 
 1. ✅ MVP: voz, tareas/recados, recordatorios/alarmas, calendario, notas, widget.
+   ✅ Agenda semanal y diaria (trabajo/personal) y entrenos planificados.
 2. Vista semanal con sugerencias, copia en Google Drive, recordatorios de vídeos desde "Compartir".
 3. Recetas, menú semanal y lista de la compra.
 4. Entrenamientos de carrera y fuerza + Garmin vía Health Connect.
