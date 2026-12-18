@@ -9,6 +9,9 @@ concurrency:
   group: apk
   cancel-in-progress: true
 
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -48,3 +51,12 @@ jobs:
           name: asistente-apk
           path: asistente.apk
           retention-days: 30
+
+      - name: Publicar en Releases (versión más reciente)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.run_number }}
+          name: Asistente (build ${{ github.run_number }})
+          body: APK generado automáticamente desde ${{ github.sha }}. Descárgalo en el móvil e instálalo.
+          files: asistente.apk
+          make_latest: true
