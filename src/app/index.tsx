@@ -1,98 +1,245 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { ActionCard, ICONOS } from '@/components/ActionCard';
+import { Body, Button, Card, SectionTitle, Title } from '@/components/ui';
+import { VoiceButton, type VoiceButtonHandle } from '@/components/VoiceButton';
+import { useColors } from '@/constants/theme';
+import { interpretar, MissingApiKeyError } from '@/core/ai';
+import { addDays, describeNow, formatHuman, startOfDay, toLocalIso } from '@/core/dates';
+import {
+  deshacer,
+  ejecutarAccion,
+  guardarEnBandeja,
+  historialReciente,
+  listarBandeja,
+  puedeDeshacer,
+  quitarDeBandeja,
+} from '@/core/executor';
+import type { Accion } from '@/core/types';
+import { useData } from '@/core/useData';
+import { eventosEntre, type EventoHoy } from '@/modules/calendario';
+import { listarEntre } from '@/modules/recordatorios';
+import { listarParaHoy, marcarHecha } from '@/modules/tareas';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
+interface Propuesta {
+  key: string;
+  accion: Accion;
+  input: string;
+}
+
+export default function Inicio() {
+  const c = useColors();
+  const params = useLocalSearchParams<{ voz?: string }>();
+  const voz = useRef<VoiceButtonHandle>(null);
+  const [texto, setTexto] = useState('');
+  const [pensando, setPensando] = useState(false);
+  const [mensaje, setMensaje] = useState('');
+  const [propuestas, setPropuestas] = useState<Propuesta[]>([]);
+  const [ocupado, setOcupado] = useState(false);
+  const [eventos, setEventos] = useState<EventoHoy[]>([]);
+
+  const hoy = toLocalIso(startOfDay(new Date())).slice(0, 10);
+  const manana = toLocalIso(addDays(startOfDay(new Date()), 1));
+  const [tareasHoy] = useData(() => listarParaHoy(hoy));
+  const [avisosHoy] = useData(() => listarEntre(toLocalIso(new Date()), manana));
+  const [historial] = useData(() => historialReciente(5));
+  const [bandeja] = useData(listarBandeja);
+
+  // Abierto desde el widget: empezar a escuchar directamente.
+  useEffect(() => {
+    if (params.voz) {
+      const t = setTimeout(() => voz.current?.start(), 400);
+      router.setParams({ voz: undefined });
+      return () => clearTimeout(t);
+    }
+  }, [params.voz]);
+
+  useFocusEffect(
+    useCallback(() => {
+      const d = startOfDay(new Date());
+      eventosEntre(d, addDays(d, 1)).then(setEventos).catch(() => setEventos([]));
+    }, [historial]),
+  );
+
+  async function procesar(frase: string, desdeBandeja?: number) {
+    const f = frase.trim();
+    if (!f) return;
+    setPensando(true);
+    setMensaje('');
+    try {
+      const r = await interpretar(f);
+      if (desdeBandeja) quitarDeBandeja(desdeBandeja);
+      setPropuestas((p) => [
+        ...p,
+        ...r.acciones.map((accion, i) => ({ key: `${Date.now()}-${i}`, accion, input: f })),
+      ]);
+      setMensaje(r.respuesta || (r.acciones.length ? '' : 'No he encontrado nada que guardar en esa frase.'));
+      setTexto('');
+    } catch (e) {
+      if (e instanceof MissingApiKeyError) {
+        setMensaje(e.message);
+      } else {
+        if (!desdeBandeja) guardarEnBandeja(f);
+        setTexto('');
+        setMensaje('No he podido conectar con la IA. Lo he guardado en la bandeja para reintentarlo.');
+      }
+    } finally {
+      setPensando(false);
+    }
   }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
+
+  async function confirmar(p: Propuesta) {
+    setOcupado(true);
+    try {
+      const h = await ejecutarAccion(p.accion, p.input);
+      setPropuestas((ps) => ps.filter((x) => x.key !== p.key));
+      setMensaje(`Hecho: ${h.summary}`);
+    } catch (e) {
+      setMensaje(`No se pudo: ${(e as Error).message}`);
+    } finally {
+      setOcupado(false);
+    }
   }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+
+  async function confirmarTodo() {
+    for (const p of propuestas) await confirmar(p);
+  }
+
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.background }} edges={['top']}>
+      <KeyboardAvoidingView behavior="height" style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <Title>Hola, Jokin</Title>
+          <Body muted>{describeNow().split(' (')[0]}</Body>
+
+          <VoiceButton ref={voz} onText={(t) => procesar(t)} onError={setMensaje} disabled={pensando} />
+
+          <View style={styles.inputRow}>
+            <TextInput
+              value={texto}
+              onChangeText={setTexto}
+              placeholder="O escríbelo aquí…"
+              placeholderTextColor={c.textSecondary}
+              style={[styles.input, { color: c.text, borderColor: c.border, backgroundColor: c.card }]}
+              onSubmitEditing={() => procesar(texto)}
+              returnKeyType="send"
+            />
+            <Button label="Enviar" onPress={() => procesar(texto)} disabled={pensando || !texto.trim()} />
+          </View>
+
+          {pensando ? (
+            <View style={styles.thinking}>
+              <ActivityIndicator color={c.primary} />
+              <Body muted> Pensando…</Body>
+            </View>
+          ) : null}
+          {mensaje ? (
+            <Card>
+              <Body>{mensaje}</Body>
+              {mensaje.includes('Ajustes') ? (
+                <Button label="Ir a Ajustes" kind="secondary" onPress={() => router.navigate('/ajustes')} style={{ marginTop: 10 }} />
+              ) : null}
+            </Card>
+          ) : null}
+
+          {propuestas.length ? (
+            <>
+              <SectionTitle>Por confirmar</SectionTitle>
+              {propuestas.map((p) => (
+                <ActionCard
+                  key={p.key}
+                  accion={p.accion}
+                  busy={ocupado}
+                  onConfirm={() => confirmar(p)}
+                  onDiscard={() => setPropuestas((ps) => ps.filter((x) => x.key !== p.key))}
+                />
+              ))}
+              {propuestas.length > 1 ? <Button label="Confirmar todo" onPress={confirmarTodo} disabled={ocupado} /> : null}
+            </>
+          ) : null}
+
+          {bandeja.length ? (
+            <>
+              <SectionTitle>Bandeja (sin procesar)</SectionTitle>
+              {bandeja.map((b) => (
+                <Card key={b.id}>
+                  <Body>{b.text}</Body>
+                  <View style={styles.rowButtons}>
+                    <Button label="Borrar" kind="secondary" onPress={() => quitarDeBandeja(b.id)} style={{ flex: 1 }} />
+                    <Button label="Reintentar" onPress={() => procesar(b.text, b.id)} disabled={pensando} style={{ flex: 1 }} />
+                  </View>
+                </Card>
+              ))}
+            </>
+          ) : null}
+
+          <SectionTitle>Hoy</SectionTitle>
+          {!eventos.length && !avisosHoy.length && !tareasHoy.length ? <Body muted>Nada pendiente para hoy.</Body> : null}
+          {eventos.map((e) => (
+            <Linea
+              key={e.id}
+              icono="📅"
+              texto={e.title}
+              detalle={e.allDay ? 'todo el día' : `${e.start.getHours()}:${String(e.start.getMinutes()).padStart(2, '0')}`}
+            />
+          ))}
+          {avisosHoy.map((r) => (
+            <Linea key={`r${r.id}`} icono="🔔" texto={r.title} detalle={formatHuman(r.at)} />
+          ))}
+          {tareasHoy.map((t) => (
+            <Linea
+              key={`t${t.id}`}
+              icono={t.kind === 'recado' ? '🛒' : '⬜'}
+              texto={t.title}
+              detalle={t.due && t.due.slice(0, 10) < hoy ? `atrasada (${formatHuman(t.due)})` : formatHuman(t.due)}
+              onPress={() => marcarHecha(t.id, true)}
+            />
+          ))}
+
+          {historial.length ? (
+            <>
+              <SectionTitle>Últimas acciones</SectionTitle>
+              {historial.map((h) => (
+                <View key={h.id} style={styles.histRow}>
+                  <Text style={{ fontSize: 18 }}>{ICONOS[h.action_type] ?? '•'}</Text>
+                  <Body muted={!!h.undone} style={{ flex: 1, textDecorationLine: h.undone ? 'line-through' : 'none' }}>
+                    {h.summary}
+                  </Body>
+                  {puedeDeshacer(h) ? (
+                    <Pressable onPress={() => deshacer(h).catch((e) => setMensaje((e as Error).message))}>
+                      <Text style={{ color: c.primary, fontWeight: '600' }}>Deshacer</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              ))}
+            </>
+          ) : null}
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
-export default function HomeScreen() {
+function Linea({ icono, texto, detalle, onPress }: { icono: string; texto: string; detalle?: string; onPress?: () => void }) {
+  const c = useColors();
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+    <Pressable onPress={onPress} disabled={!onPress} style={[styles.linea, { borderColor: c.border }]}>
+      <Text style={{ fontSize: 18 }}>{icono}</Text>
+      <Text style={{ flex: 1, color: c.text, fontSize: 16 }}>{texto}</Text>
+      {detalle ? <Text style={{ color: c.textSecondary }}>{detalle}</Text> : null}
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
+  content: { padding: 20, paddingBottom: 60 },
+  inputRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  input: { flex: 1, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16 },
+  thinking: { flexDirection: 'row', alignItems: 'center', marginVertical: 12 },
+  rowButtons: { flexDirection: 'row', gap: 10, marginTop: 10 },
+  linea: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
+  histRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
 });

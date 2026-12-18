@@ -41,3 +41,10 @@ example
 # generated native folders
 /ios
 /android
+
+# Native (se generan con prebuild)
+/android
+/ios
+
+# Secretos
+.env*
