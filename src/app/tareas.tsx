@@ -1,3 +1,4 @@
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -56,7 +57,7 @@ export default function Tareas() {
         </View>
 
         <SectionTitle>Pendientes ({lista.length})</SectionTitle>
-        {!lista.length ? <Body muted>Nada pendiente. 🎉</Body> : null}
+        {!lista.length ? <Body muted>Nada pendiente.</Body> : null}
         {lista.map((t) => (
           <Fila key={t.id} t={t} />
         ))}
@@ -78,22 +79,21 @@ function Fila({ t }: { t: Tarea }) {
   return (
     <View style={[styles.row, { borderColor: c.border }]}>
       <Pressable onPress={() => marcarHecha(t.id, !t.done)} hitSlop={10}>
-        <Text style={{ fontSize: 22 }}>{t.done ? '☑️' : '⬜'}</Text>
+        <MaterialIcons name={t.done ? 'check-box' : 'check-box-outline-blank'} size={24} color={t.done ? c.success : c.textSecondary} />
       </Pressable>
       <View style={[styles.dot, { backgroundColor: color }]} />
       <View style={{ flex: 1 }}>
         <Text style={{ color: t.done ? c.textSecondary : c.text, fontSize: 16, textDecorationLine: t.done ? 'line-through' : 'none' }}>
-          {t.kind === 'recado' ? '🛒 ' : ''}
           {t.title}
         </Text>
-        {t.due || t.notes ? (
+        {t.due || t.notes || t.kind === 'recado' ? (
           <Text style={{ color: atrasada ? c.danger : c.textSecondary, fontSize: 13 }}>
-            {[t.due ? formatHuman(t.due) : null, t.notes].filter(Boolean).join(' · ')}
+            {[t.kind === 'recado' ? 'Recado' : null, t.due ? formatHuman(t.due) : null, t.notes].filter(Boolean).join(' · ')}
           </Text>
         ) : null}
       </View>
       <Pressable onPress={() => borrarTarea(t.id)} hitSlop={10}>
-        <Text style={{ color: c.textSecondary, fontSize: 18 }}>✕</Text>
+        <MaterialIcons name="close" size={20} color={c.textSecondary} />
       </Pressable>
     </View>
   );

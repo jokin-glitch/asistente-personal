@@ -1,3 +1,4 @@
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -80,7 +81,7 @@ export const VoiceButton = forwardRef<VoiceButtonHandle, Props>(function VoiceBu
             transform: [{ scale: escuchando ? 1.06 : 1 }],
           },
         ]}>
-        <Text style={styles.icon}>{escuchando ? '■' : '🎙️'}</Text>
+        <MaterialIcons name={escuchando ? 'stop' : 'mic-none'} size={64} color="#fff" />
       </Pressable>
       <Text style={[styles.hint, { color: c.textSecondary }]}>
         {escuchando ? parcial || 'Te escucho…' : 'Toca y habla'}
@@ -99,6 +100,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     elevation: 6,
   },
-  icon: { fontSize: 56, color: '#fff' },
   hint: { marginTop: 12, fontSize: 16, textAlign: 'center', paddingHorizontal: 24, minHeight: 44 },
 });

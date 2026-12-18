@@ -1,3 +1,4 @@
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -21,7 +22,7 @@ export default function Avisos() {
         <SectionTitle>Próximos recordatorios</SectionTitle>
         {!avisos.length ? <Body muted>No hay recordatorios programados.</Body> : null}
         {avisos.map((r) => (
-          <Fila key={r.id} icono="🔔" titulo={r.title} detalle={formatHuman(r.at)} onDelete={() => borrarRecordatorio(r.id)} />
+          <Fila key={r.id} icono="notifications-none" titulo={r.title} detalle={formatHuman(r.at)} onDelete={() => borrarRecordatorio(r.id)} />
         ))}
 
         <SectionTitle>Memoria</SectionTitle>
@@ -29,7 +30,7 @@ export default function Avisos() {
         {notas.map((n) => (
           <Fila
             key={n.id}
-            icono={n.category === 'pendiente' ? '📌' : '📝'}
+            icono={n.category === 'pendiente' ? 'push-pin' : 'sticky-note-2'}
             titulo={n.title}
             detalle={n.body ?? undefined}
             onDelete={() => borrarNota(n.id)}
@@ -39,16 +40,16 @@ export default function Avisos() {
     </SafeAreaView>
   );
 
-  function Fila({ icono, titulo, detalle, onDelete }: { icono: string; titulo: string; detalle?: string; onDelete: () => void }) {
+  function Fila({ icono, titulo, detalle, onDelete }: { icono: keyof typeof MaterialIcons.glyphMap; titulo: string; detalle?: string; onDelete: () => void }) {
     return (
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, borderBottomWidth: 0.5, borderColor: c.border }}>
-        <Text style={{ fontSize: 18 }}>{icono}</Text>
+        <MaterialIcons name={icono} size={20} color={c.primary} />
         <View style={{ flex: 1 }}>
           <Text style={{ color: c.text, fontSize: 16 }}>{titulo}</Text>
           {detalle ? <Text style={{ color: c.textSecondary, fontSize: 13 }}>{detalle}</Text> : null}
         </View>
         <Pressable onPress={onDelete} hitSlop={10}>
-          <Text style={{ color: c.textSecondary, fontSize: 18 }}>✕</Text>
+          <MaterialIcons name="close" size={20} color={c.textSecondary} />
         </Pressable>
       </View>
     );

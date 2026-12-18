@@ -3,7 +3,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ActionCard, ICONOS } from '@/components/ActionCard';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+
+import { ActionCard, Icono } from '@/components/ActionCard';
 import { Body, Button, Card, SectionTitle, Title } from '@/components/ui';
 import { VoiceButton, type VoiceButtonHandle } from '@/components/VoiceButton';
 import { useColors } from '@/constants/theme';
@@ -181,18 +183,18 @@ export default function Inicio() {
           {eventos.map((e) => (
             <Linea
               key={e.id}
-              icono="📅"
+              icono="event"
               texto={e.title}
               detalle={e.allDay ? 'todo el día' : `${e.start.getHours()}:${String(e.start.getMinutes()).padStart(2, '0')}`}
             />
           ))}
           {avisosHoy.map((r) => (
-            <Linea key={`r${r.id}`} icono="🔔" texto={r.title} detalle={formatHuman(r.at)} />
+            <Linea key={`r${r.id}`} icono="notifications-none" texto={r.title} detalle={formatHuman(r.at)} />
           ))}
           {tareasHoy.map((t) => (
             <Linea
               key={`t${t.id}`}
-              icono={t.kind === 'recado' ? '🛒' : '⬜'}
+              icono={t.kind === 'recado' ? 'shopping-cart' : 'check-box-outline-blank'}
               texto={t.title}
               detalle={t.due && t.due.slice(0, 10) < hoy ? `atrasada (${formatHuman(t.due)})` : formatHuman(t.due)}
               onPress={() => marcarHecha(t.id, true)}
@@ -204,7 +206,7 @@ export default function Inicio() {
               <SectionTitle>Últimas acciones</SectionTitle>
               {historial.map((h) => (
                 <View key={h.id} style={styles.histRow}>
-                  <Text style={{ fontSize: 18 }}>{ICONOS[h.action_type] ?? '•'}</Text>
+                  <Icono tipo={h.action_type} color={h.undone ? c.textSecondary : c.success} />
                   <Body muted={!!h.undone} style={{ flex: 1, textDecorationLine: h.undone ? 'line-through' : 'none' }}>
                     {h.summary}
                   </Body>
@@ -223,11 +225,21 @@ export default function Inicio() {
   );
 }
 
-function Linea({ icono, texto, detalle, onPress }: { icono: string; texto: string; detalle?: string; onPress?: () => void }) {
+function Linea({
+  icono,
+  texto,
+  detalle,
+  onPress,
+}: {
+  icono: keyof typeof MaterialIcons.glyphMap;
+  texto: string;
+  detalle?: string;
+  onPress?: () => void;
+}) {
   const c = useColors();
   return (
     <Pressable onPress={onPress} disabled={!onPress} style={[styles.linea, { borderColor: c.border }]}>
-      <Text style={{ fontSize: 18 }}>{icono}</Text>
+      <MaterialIcons name={icono} size={20} color={c.primary} />
       <Text style={{ flex: 1, color: c.text, fontSize: 16 }}>{texto}</Text>
       {detalle ? <Text style={{ color: c.textSecondary }}>{detalle}</Text> : null}
     </Pressable>

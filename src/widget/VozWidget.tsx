@@ -1,5 +1,8 @@
 'use no memo';
-import { FlexWidget, TextWidget } from 'react-native-android-widget';
+import { FlexWidget, SvgWidget, TextWidget } from 'react-native-android-widget';
+
+const MIC =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#1E6FE8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 
 // Widget de escritorio: un toque abre la app escuchando directamente.
 export function VozWidget({ pendientesHoy }: { pendientesHoy: number }) {
@@ -25,7 +28,7 @@ export function VozWidget({ pendientesHoy }: { pendientesHoy: number }) {
           alignItems: 'center',
           justifyContent: 'center',
         }}>
-        <TextWidget text="🎙️" style={{ fontSize: 28 }} />
+        <SvgWidget svg={MIC} style={{ height: 30, width: 30 }} />
       </FlexWidget>
       <FlexWidget style={{ marginLeft: 14, flexDirection: 'column' }}>
         <TextWidget text="Dime algo" style={{ fontSize: 20, color: '#FFFFFF', fontWeight: '700' }} />
